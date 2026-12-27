@@ -1,4 +1,4 @@
-import { pool } from './database/db.js'
+import { pool, setup } from './database/db.js'
 import { createApp } from './app.js'
 import { tick } from './match/simulator.js'
 import { createServer } from 'node:http'
@@ -8,9 +8,9 @@ import { takeChatSlot } from './routes/chat.js'
 import { saveCommentary, saveHighlights, repairNarration } from './ai/commentary.js'
 
 const port = Number(process.env.PORT ?? 3000)
-const host = process.env.HOST ?? '127.0.0.1'
-const { rowCount } = await pool.query("SELECT 1 FROM matches WHERE id='demo'")
-if (!rowCount) throw Error('Missing demo match')
+const host = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT_ID ? '0.0.0.0' : '127.0.0.1')
+await setup(pool)
+console.log('PostgreSQL ready. Demo match initialized.')
 
 const server = createServer()
 const hub = attachHub(server, pool)
