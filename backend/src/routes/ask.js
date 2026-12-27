@@ -2,7 +2,7 @@ import { inningsStats, battingLine, bowlingLine } from '../../../shared/facts.js
 import { narrate } from '../ai/narration.js'
 import { score } from '../../../shared/score.js'
 
-export async function answerQuestion(question, match, balls) {
+export async function answerQuestion(question, match, balls, report) {
   let q = question.toLowerCase().replace(/[?!.,"']/g, '').replace(/[-\s]+/g, ' ').trim()
   if (/speed|fastest|how fast|km\/h|mph|pace of/.test(q)) return 'Bowling speed is not recorded in this match.'
   if (/weather|rain|temperature|humidity|wind|pitch|dew/.test(q)) return 'Weather and pitch conditions are not recorded.'
@@ -72,7 +72,7 @@ export async function answerQuestion(question, match, balls) {
   }
 
   const options = [`${prefix} — ${fact}.`, `${fact}. (${prefix})`]
-  const [answer] = await narrate('Choose the clearer cricket scorecard answer.', options)
+  const [answer] = await narrate('Choose the clearer cricket scorecard answer.', options, 1, report)
   return answer
 }
 
@@ -89,6 +89,8 @@ export function askRoute(app, db) {
       SELECT innings, "over", striker, bowler, bat_runs, extra_runs, extra, wicket
       FROM balls WHERE match_id=$1 AND game_no=$2 AND seq<=$3 ORDER BY seq`,
       [match.id, match.game_no, match.last_seq])
-    res.json({ answer: await answerQuestion(question, match, rows) })
+    let source = 'scorecard'
+    const answer = await answerQuestion(question, match, rows, value => { source = value })
+    res.set('X-Answer-Source', source).json({ answer })
   })
 }

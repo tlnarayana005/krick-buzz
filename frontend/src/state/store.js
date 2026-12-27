@@ -34,7 +34,8 @@ export async function api(path, body, token) {
     error.status = res.status
     throw error
   }
-  return result
+  const source = res.headers.get('X-Answer-Source')
+  return source ? { ...result, source } : result
 }
 
 function receive(event, connectedAt) {

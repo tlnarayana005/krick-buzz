@@ -98,16 +98,24 @@ test('SDK only receives verified options and rejects invented, repeated or malfo
     if (output === 'timeout') throw new DOMException('Deadline', 'TimeoutError')
     return Response.json({ candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: [{ text: output }] } }] })
   })
-  assert.match(await ask('Score'), /^7\/1/)
+  const sources = []
+  const score = () => answerQuestion('Score', match, balls, value => sources.push(value))
+  assert.match(await score(), /^7\/1/)
+  assert.equal(sources.pop(), 'gemini')
   assert.ok(!input.includes('bat_runs') && !input.includes('striker'))
   for (output of ['["wrong player 999"]', '[]', 'invalid', 'timeout']) {
-    assert.match(await ask('Score'), /^Hyderabad, innings 1/)
+    assert.match(await score(), /^Hyderabad, innings 1/)
+    assert.notEqual(sources.pop(), 'gemini')
   }
   output = '["fact1","fact1"]'
   assert.deepEqual(await narrate('Select two', ['a','b','c'], 2), ['a','b'])
   process.env.AI_DAILY_LIMIT = '0'
   output = '["fact1"]'
-  assert.match(await ask('Score'), /^Hyderabad, innings 1/)
+  assert.match(await score(), /^Hyderabad, innings 1/)
+  assert.equal(sources.pop(), 'budget')
+  delete process.env.GEMINI_API_KEY
+  await score()
+  assert.equal(sources.pop(), 'missing-key')
 })
 
 test('quota failure still produces a stored template and a commentary event', async t => {

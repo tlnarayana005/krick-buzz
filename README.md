@@ -2,7 +2,7 @@
 
 A mobile-first cricket match centre built with React, Vite, Tailwind, Zustand, Express, raw WebSockets and PostgreSQL. Two simulated teams play repeating T20 games. Fans can follow live deliveries, ask questions, predict overs, compare scores and chat.
 
-**Local release, 21 December 2026.** No hosted service has been created. See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the event flows, design trade-offs and scaling limits.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the event flows, design trade-offs and scaling limits.
 
 ## Project layout
 
@@ -17,7 +17,7 @@ Run npm commands from the project root. One package manifest and lockfile cover 
 | [shared](shared) | Cricket scoring and statistics reused by both apps |
 | [frontend/tests](frontend/tests), [backend/tests](backend/tests) and [shared/tests](shared/tests) | Tests grouped by owner, with backend unit and integration suites separated |
 | [scripts](scripts) | Smoke checks and demo socket watcher |
-| [docs](docs) | Current architecture and original design plan |
+| [docs](docs) | Original design plan |
 
 Generated output, installed packages, local PostgreSQL data and private settings stay in ignored directories or files.
 
@@ -89,27 +89,19 @@ You can also sign up from the website. Public signup always creates a fan. For A
 
 Use a development database with CREATE SCHEMA privileges for integration tests. They create and remove isolated schemas. test:live also needs REDIS_URL. test:api substitutes moderation and limiter decisions so it does not send chats to a provider. npm test uses simulated Gemini responses.
 
-**Local audit.** A clean offline install from the lockfile with install scripts disabled built successfully. All 32 local tests passed. Separate serial checks used PostgreSQL 18 in standalone mode, in-memory HTTP and paired WebSocket streams. They exercised the required routes, replay, locked and duplicate picks, simulated moderation, rollback, repeat setup and game rollover. Edge InPrivate loaded the built interface with captured responses and checked the score, scorecard, Ask, sign-in dialog and offline state.
+## Feature status
 
-**Open checks.** The workspace denied TCP access to localhost, and REDIS_URL and GEMINI_API_KEY were unset. The full network suites, simultaneous database transactions, Redis delivery, actual Gemini output, live cadence, service-worker offline reload, voice and notifications need verification in a connected environment. No hosted incognito check or load-capacity claim.
+The production build and 32 unit tests passed locally. The local demo serves the scorecard and commentary. Ask the Match shows whether Gemini selected the wording or the server used a fallback. Chat needs both Redis and Gemini. Live moderation, two-server replay, device permissions and hosted offline reload still need end-to-end checks.
 
-## Render handoff
+## Deployment
 
-[render.yaml](render.yaml) describes a proposed **paid** deployment in Singapore. It specifies two web instances, private PostgreSQL with 5 GB storage and a private Redis-compatible Key Value service. YAML syntax and resource references were checked locally. Render has not applied or validated it.
+Express serves the built frontend, /api and /ws on one host. The simulator runs continuously in the Node process. A static Vite deployment alone only serves the interface.
 
-1. After repository review, use the project directory as the repository root. Review [Blueprint settings](https://render.com/docs/blueprint-spec), current costs, account scaling eligibility and resource names before approving anything.
-2. When deployment is authorized, import the Blueprint and provide the Gemini key through Render's secret prompt. Never deploy local test credentials. The pre-deploy step runs setup. The app binds to all interfaces using the platform port.
-3. Run `npm run smoke -- https://YOUR-SERVICE.onrender.com`. Check HTTPS and WSS in a fresh private window. Confirm login, leaderboard updates, chat moderation and account role restrictions. Disconnect and reconnect during an over. Check that the sequence remains contiguous.
-4. After the worker installs in a normal browser window, go offline, reload, confirm the saved score and restore connectivity. Check phone layout, keyboard access, microphone permission and a new live wicket.
-5. Before relying on the demo through 31 January 2027, verify backups, billing, storage growth, Redis recovery and replica restart. Monitor both /api/health and advancing demo seq. A healthy HTTP response alone cannot detect a stalled simulator.
+1. In Render, select **New > Blueprint** and connect the repository. Use the branch containing [render.yaml](render.yaml).
+2. Review the paid resources before deploying. The blueprint requests two web instances, PostgreSQL and Key Value in Singapore. Set GEMINI_API_KEY in the dashboard. The blueprint supplies the database and Redis connections and runs setup before deployment.
+3. Open the public service URL in a private window. Run `npm run smoke -- https://YOUR-SERVICE.onrender.com` against the same URL. Check that deliveries advance, reconnect works and a signed-in fan can use chat and predictions.
+4. Check billing, backups and storage through 31 January 2027. Monitor the demo sequence as well as /api/health.
 
 ## AI usage log
 
-| Area | Assistance and verification |
-|---|---|
-| Planning | ChatGPT reviewed the supplied design and proposed replay, locking and fallback choices. See [the original plan](docs/Krikbuzz_Phase_0.md). |
-| Implementation | ChatGPT generated and edited backend, SQL, tests, React UI, original SVG assets and deployment files. Human code review and commits remain pending. |
-| Runtime | The server sends chat text to Gemini for moderation. For narration it sends verified candidate facts and accepts only valid IDs. Calculations stay in application code. |
-| Testing | ChatGPT ran local builds, automated tests, isolated database checks and browser simulations. External service checks are listed separately above. |
-
-Before committing, review the diff and confirm .env, .local, dist, node_modules and logs are excluded. Record only actual work on the date it was reviewed.
+The project brief specified the API, replay protocol, scoring rules and safeguards for match answers. ChatGPT helped refine the design, generated frontend and backend code, and assisted with testing and debugging. At runtime, Gemini moderates chat and selects wording and highlights from verified scorecard facts. The server calculates all statistics.

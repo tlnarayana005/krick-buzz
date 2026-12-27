@@ -7,15 +7,21 @@ let day = ''
 let used = 0
 
 // Only server-authored facts can reach fans. The model chooses wording or highlights by ID.
-export async function narrate(task, facts, count = 1) {
-  const fallback = facts.slice(0, count)
+export async function narrate(task, facts, count = 1, report) {
+  function fallback(reason) {
+    report?.(reason)
+    return facts.slice(0, count)
+  }
   const today = new Date().toISOString().slice(0, 10)
   if (day !== today) {
     day = today
     used = 0
   }
   const budget = Number(process.env.AI_DAILY_LIMIT ?? 200)
-  if (!process.env.GEMINI_API_KEY || active >= 3 || Date.now() < retryAt || !(used < budget)) return fallback
+  if (!process.env.GEMINI_API_KEY) return fallback('missing-key')
+  if (active >= 3) return fallback('busy')
+  if (Date.now() < retryAt) return fallback('quota')
+  if (!(used < budget)) return fallback('budget')
   active++
   used++
   try {
@@ -34,14 +40,19 @@ export async function narrate(task, facts, count = 1) {
         abortSignal: AbortSignal.timeout(3500)
       }
     })
-    if (result.candidates?.[0]?.finishReason !== 'STOP') return fallback
+    if (result.candidates?.[0]?.finishReason !== 'STOP') return fallback('invalid')
     const picks = JSON.parse(result.text)
     if (!Array.isArray(picks) || picks.length !== count || new Set(picks).size !== count ||
-        picks.some(id => !ids.includes(id))) return fallback
+        picks.some(id => !ids.includes(id))) return fallback('invalid')
+    report?.('gemini')
     return picks.map(id => facts[ids.indexOf(id)])
   } catch (error) {
-    if (error.status === 429) retryAt = Date.now() + 60000
-    return fallback
+    if (error.status === 429) {
+      retryAt = Date.now() + 60000
+      return fallback('quota')
+    }
+    if ([400, 401, 403, 404].includes(error.status)) return fallback('configuration')
+    return fallback('unavailable')
   } finally {
     active--
   }
