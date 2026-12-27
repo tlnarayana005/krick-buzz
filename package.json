@@ -1,0 +1,39 @@
+{
+  "name": "krikbuzz-live",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "vite build --config frontend/vite.config.js && node frontend/pwa/cache-shell.js",
+    "dev": "vite --config frontend/vite.config.js",
+    "setup": "node --env-file-if-exists=.env backend/scripts/setup.js",
+    "seed:local": "node --env-file-if-exists=.env backend/scripts/seed-local.js",
+    "smoke": "node --env-file-if-exists=.env scripts/smoke.js",
+    "test:contract": "npm test && npm run test:api && npm run test:live",
+    "start": "node --env-file-if-exists=.env backend/src/server.js",
+    "test": "node --test shared/tests/score.test.js backend/tests/unit/hub.test.js backend/tests/unit/fans.test.js backend/tests/unit/ai.test.js frontend/tests/match.test.js",
+    "test:live": "node --env-file-if-exists=.env --test backend/tests/integration/live.test.js",
+    "watch:demo": "node --env-file-if-exists=.env scripts/watch.js",
+    "test:api": "node --env-file-if-exists=.env --test backend/tests/integration/api.test.js",
+    "db:start": "backend\\scripts\\start-db.cmd",
+    "db:stop": "pg_ctl -D .local/data stop -m fast"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "pg": "8.23.0",
+    "ws": "8.22.0",
+    "@redis/client": "5.11.0",
+    "@google/genai": "1.52.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zustand": "5.0.15",
+    "lucide-react": "0.577.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.1",
+    "tailwindcss": "4.2.2",
+    "@tailwindcss/vite": "4.2.2"
+  }
+}

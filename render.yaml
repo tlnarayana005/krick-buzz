@@ -1,0 +1,47 @@
+# Import only after reviewing the paid resources and scaling requirements.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    numInstances: 2
+    buildCommand: npm ci --include=dev && npm run build
+    preDeployCommand: npm run setup
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.14.1"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: "0.0.0.0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krikbuzz-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: krikbuzz-events
+          type: keyvalue
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: AI_DAILY_LIMIT
+        value: "200"
+  - type: keyvalue
+    name: krikbuzz-events
+    region: singapore
+    plan: 256mb
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+databases:
+  - name: krikbuzz-db
+    region: singapore
+    plan: 0.1c-256mb
+    diskSizeGB: 5
+    ipAllowList: []
